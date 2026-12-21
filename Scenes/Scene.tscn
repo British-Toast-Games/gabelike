@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://cp881kjcjxr7y"]
 
 [ext_resource type="Script" uid="uid://c00ai7bmdw7lt" path="res://Scenes/Player.gd" id="1_jp0d8"]
+[ext_resource type="Script" path="res://Scenes/Whip.gd" id="2_whip"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_s3lxa"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -146,3 +147,12 @@ shape = SubResource("ConvexPolygonShape3D_qswnl")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6842041, 0)
 
 [node name="Camera3D" type="Camera3D" parent="Player/Head" unique_id=411447978]
+
+[node name="WhipLeft" type="Node3D" parent="Player/Head/Camera3D" unique_id=1099990031]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, -0.35, -0.35)
+script = ExtResource("2_whip")
+side = -1
+
+[node name="WhipRight" type="Node3D" parent="Player/Head/Camera3D" unique_id=1099990032]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, -0.35, -0.35)
+script = ExtResource("2_whip")

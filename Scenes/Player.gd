@@ -17,11 +17,20 @@ const FOV_CHANGE = 1.5
 
 var gravity = 9.8
 
+# Attack vars
+const SHAKE_AMOUNT = 0.05    # camera shake when a whip cracks
+const SHAKE_DECAY = 0.4      # how fast the shake fades
+var next_whip = 0            # 0 = left, 1 = right
+var shake = 0.0
+
 @onready var head = $Head
 @onready var camera = $Head/Camera3D
+@onready var whips = [$Head/Camera3D/WhipLeft, $Head/Camera3D/WhipRight]
 
 func _ready():
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	for whip in whips:
+		whip.cracked.connect(_on_whip_cracked)
 
 func _unhandled_input(event):
 	if event is InputEventMouseMotion:
@@ -35,6 +44,9 @@ func _physics_process(delta):
 	
 	if Input.is_action_just_pressed("jump") and is_on_floor():
 		velocity.y = JUMP_VELOCITY
+	
+	if Input.is_action_just_pressed("attack"):
+		_attack()
 	
 	if Input.is_action_pressed("sprint"):
 		speed = SPRINT_SPEED
@@ -56,7 +68,9 @@ func _physics_process(delta):
 	
 	# Head bob
 	t_bob += delta * velocity.length() * float(is_on_floor())
-	camera.transform.origin = _headbob(t_bob)
+	shake = move_toward(shake, 0.0, SHAKE_DECAY * delta)
+	var shake_offset = Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * shake
+	camera.transform.origin = _headbob(t_bob) + shake_offset
 	
 	# FOV
 	var velocity_clamped = clamp(velocity.length(), 0.5, SPRINT_SPEED * 2)
@@ -64,6 +78,18 @@ func _physics_process(delta):
 	camera.fov = lerp(camera.fov, target_fov, delta * 8.0)
 	
 	move_and_slide()
+
+# Crack whichever whip is next, alternating hands. If that hand is still
+# mid-swing, use the other one.
+func _attack():
+	for i in whips.size():
+		var index = (next_whip + i) % whips.size()
+		if whips[index].strike():
+			next_whip = (index + 1) % whips.size()
+			return
+
+func _on_whip_cracked(_position, _hits):
+	shake = SHAKE_AMOUNT
 
 func _headbob(time) -> Vector3:
 	var pos = Vector3.ZERO
