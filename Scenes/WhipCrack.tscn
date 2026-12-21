@@ -1,0 +1,79 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://c2qclqoyi4vp2" path="res://Scenes/WhipCrack.gd" id="1_crack"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_spark"]
+shading_mode = 0
+albedo_color = Color(1, 0.88, 0.49, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_spark"]
+material = SubResource("StandardMaterial3D_spark")
+size = Vector3(0.07, 0.07, 0.07)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dust"]
+shading_mode = 0
+albedo_color = Color(0.45, 0.42, 0.35, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_dust"]
+material = SubResource("StandardMaterial3D_dust")
+size = Vector3(0.2, 0.2, 0.2)
+
+[sub_resource type="Curve" id="Curve_shrink"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="TorusMesh" id="TorusMesh_ring"]
+inner_radius = 0.2
+outer_radius = 0.24
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ring"]
+resource_local_to_scene = true
+transparency = 1
+shading_mode = 0
+albedo_color = Color(1, 0.8, 0.15, 1)
+
+[node name="WhipCrack" type="Node3D"]
+script = ExtResource("1_crack")
+
+[node name="Sparks" type="CPUParticles3D" parent="."]
+emitting = false
+amount = 26
+lifetime = 0.35
+one_shot = true
+explosiveness = 1.0
+mesh = SubResource("BoxMesh_spark")
+direction = Vector3(0, 1, 0)
+spread = 65.0
+gravity = Vector3(0, -14, 0)
+initial_velocity_min = 3.0
+initial_velocity_max = 7.0
+scale_amount_min = 0.5
+
+[node name="Dust" type="CPUParticles3D" parent="."]
+emitting = false
+amount = 14
+lifetime = 0.5
+one_shot = true
+explosiveness = 1.0
+mesh = SubResource("BoxMesh_dust")
+direction = Vector3(0, 1, 0)
+spread = 85.0
+gravity = Vector3(0, 0.5, 0)
+initial_velocity_min = 0.8
+initial_velocity_max = 2.0
+damping_min = 3.0
+damping_max = 5.0
+scale_amount_min = 0.5
+scale_amount_curve = SubResource("Curve_shrink")
+
+[node name="Flash" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+light_color = Color(1, 0.8, 0.15, 1)
+light_energy = 4.0
+omni_range = 3.0
+
+[node name="Ring" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.2, 0, 0, 0, 1, 0, 0.02, 0)
+material_override = SubResource("StandardMaterial3D_ring")
+cast_shadow = 0
+mesh = SubResource("TorusMesh_ring")

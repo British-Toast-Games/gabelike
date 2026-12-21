@@ -18,9 +18,13 @@ const FOV_CHANGE = 1.5
 var gravity = 9.8
 
 # Attack vars
-const SHAKE_AMOUNT = 0.05    # camera shake when a whip cracks
-const SHAKE_DECAY = 0.4      # how fast the shake fades
+const ATTACK_INTERVAL = 0.24 # seconds between swings while holding attack
+var attack_timer = 0.0
 var next_whip = 0            # 0 = left, 1 = right
+
+# Camera shake vars
+const SHAKE_AMOUNT = 0.05    # how far the camera jolts when a whip cracks
+const SHAKE_TIME = 0.12      # how long the shake lasts
 var shake = 0.0
 
 @onready var head = $Head
@@ -45,8 +49,11 @@ func _physics_process(delta):
 	if Input.is_action_just_pressed("jump") and is_on_floor():
 		velocity.y = JUMP_VELOCITY
 	
-	if Input.is_action_just_pressed("attack"):
-		_attack()
+	# Hold attack to auto-swing, alternating hands
+	attack_timer -= delta
+	if Input.is_action_pressed("attack") and attack_timer <= 0.0 and whips[next_whip].strike():
+		next_whip = 1 - next_whip
+		attack_timer = ATTACK_INTERVAL
 	
 	if Input.is_action_pressed("sprint"):
 		speed = SPRINT_SPEED
@@ -68,7 +75,9 @@ func _physics_process(delta):
 	
 	# Head bob
 	t_bob += delta * velocity.length() * float(is_on_floor())
-	shake = move_toward(shake, 0.0, SHAKE_DECAY * delta)
+
+	# Camera shake (added on top of the head bob)
+	shake = move_toward(shake, 0.0, SHAKE_AMOUNT / SHAKE_TIME * delta)
 	var shake_offset = Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * shake
 	camera.transform.origin = _headbob(t_bob) + shake_offset
 	
@@ -78,15 +87,6 @@ func _physics_process(delta):
 	camera.fov = lerp(camera.fov, target_fov, delta * 8.0)
 	
 	move_and_slide()
-
-# Crack whichever whip is next, alternating hands. If that hand is still
-# mid-swing, use the other one.
-func _attack():
-	for i in whips.size():
-		var index = (next_whip + i) % whips.size()
-		if whips[index].strike():
-			next_whip = (index + 1) % whips.size()
-			return
 
 func _on_whip_cracked(_position, _hits):
 	shake = SHAKE_AMOUNT
