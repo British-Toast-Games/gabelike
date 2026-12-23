@@ -2,7 +2,10 @@ extends CharacterBody3D
 
 @onready var nav_agent = $NavigationAgent3D
 
+const DeathEffect = preload("res://enemy_death.tscn")
+
 var SPEED = 3.0
+var health = 3
 
 func _physics_process(delta):
 	var current_location = global_transform.origin
@@ -10,6 +13,14 @@ func _physics_process(delta):
 	var new_velocity = (next_location - current_location).normalized() * SPEED
 	
 	nav_agent.velocity = new_velocity
+
+func take_damage(amount):
+	health -= amount
+	if health <= 0:
+		var effect = DeathEffect.instantiate()
+		effect.position = $MeshInstance3D.global_position
+		get_parent().add_child(effect)
+		queue_free()
 
 func update_target_location(target_location):
 	nav_agent.target_position = target_location

@@ -4,15 +4,15 @@ extends Node3D
 # the player is looking, cracking against a surface if one is within reach, or
 # in mid-air if not. Colour and shine are set on the Mesh node's material.
 
-signal cracked(position, hits)
+signal cracked
 
 # Which hand this whip is in: -1 = left, 1 = right
 @export var side = 1
 
 # Attack vars
 const REACH = 6.0           # max distance from the eyes the tip can reach
-const SIDE_ANGLE = 6.0      # degrees each whip aims left/right of center
-const DAMAGE = 10.0
+const SIDE_ANGLE = 5.0      # degrees each whip aims left/right of center
+const DAMAGE = 1
 const HIT_RADIUS = 0.8      # size of the hit sphere at the impact point
 
 # Timing vars (seconds)
@@ -57,13 +57,13 @@ var hit_surface = false     # false = the tip cracks in mid-air
 var has_cracked = false     # also means the target is locked in
 var seed_offset = 0.0
 
-var points = PackedVector3Array()
-var verts = PackedVector3Array()
-var normals = PackedVector3Array()
-var colors = PackedColorArray()
+var points := PackedVector3Array()
+var verts := PackedVector3Array()
+var normals := PackedVector3Array()
+var colors := PackedColorArray()
 var arrays = []
-var ring_cos = []
-var ring_sin = []
+var ring_cos := PackedFloat32Array()
+var ring_sin := PackedFloat32Array()
 
 var exclude: Array[RID] = []
 var hit_query
@@ -76,7 +76,7 @@ var mesh = ArrayMesh.new()      # rebuilt every frame, so made in code
 func _ready():
 	mesh_instance.mesh = mesh
 
-	# Ignore the player in raycasts and hit checks
+	# Ignore the player in raycasts
 	var node = get_parent()
 	while node and not (node is CharacterBody3D):
 		node = node.get_parent()
@@ -87,8 +87,6 @@ func _ready():
 	shape.radius = HIT_RADIUS
 	hit_query = PhysicsShapeQueryParameters3D.new()
 	hit_query.shape = shape
-	hit_query.collide_with_areas = true
-	hit_query.exclude = exclude
 
 	for j in RING_SIDES:
 		ring_cos.append(cos(j * TAU / RING_SIDES))
@@ -139,7 +137,7 @@ func _process(delta):
 	if not has_cracked:
 		_find_target(aim.rotated(up, -side * deg_to_rad(SIDE_ANGLE)))
 		if t_whip >= LASH_END:
-			_crack(aim)
+			_crack()
 
 	if t_whip >= TOTAL_TIME:
 		t_whip = -1.0
@@ -209,31 +207,31 @@ func _coiled(hand, aim, up, right, s):
 		+ right * side * (sin(s * PI) * 0.3)
 
 
-func _build_mesh(right):
+func _build_mesh(right: Vector3):
 	# Each ring's orientation is carried over from the previous point so the
 	# braid doesn't flip. Start from the camera's right so it stays steady.
-	var n = right
+	var n := right
 	for i in SEGMENTS + 1:
-		var s = float(i) / SEGMENTS
-		var tangent = (points[min(i + 1, SEGMENTS)] - points[max(i - 1, 0)]).normalized()
-		var carried = n - tangent * n.dot(tangent)
+		var s := float(i) / SEGMENTS
+		var tangent := (points[mini(i + 1, SEGMENTS)] - points[maxi(i - 1, 0)]).normalized()
+		var carried := n - tangent * n.dot(tangent)
 		if carried.length_squared() > 1e-8:
 			n = carried.normalized()
-		var b = tangent.cross(n)
-		var braid = BRAID_RADIUS * (1.0 - 0.6 * s)
-		var taper = STRAND_RADIUS * (1.0 - TIP_TAPER * s)
+		var b := tangent.cross(n)
+		var braid := BRAID_RADIUS * (1.0 - 0.6 * s)
+		var taper := STRAND_RADIUS * (1.0 - TIP_TAPER * s)
 
 		for k in STRANDS:
-			var phi = k * TAU / STRANDS + s * TWIST
-			var center = points[i] + (n * cos(phi) + b * sin(phi)) * braid
+			var phi := k * TAU / STRANDS + s * TWIST
+			var center := points[i] + (n * cos(phi) + b * sin(phi)) * braid
 			# Knotty vein-like bulges and striated tendon shading
-			var bulge = max(0.0, sin(s * BULGE_FREQ + k * 2.1 + seed_offset))
-			var radius = taper * (1.0 + BULGE_AMOUNT * bulge * bulge)
-			var stripe = 0.5 + 0.5 * sin(s * STRIPE_FREQ + k * 1.7)
-			var col = Color.WHITE.darkened(0.15 + 0.3 * stripe * (1.0 - bulge * 0.5))
-			var v = (k * (SEGMENTS + 1) + i) * RING_SIDES
+			var bulge := maxf(0.0, sin(s * BULGE_FREQ + k * 2.1 + seed_offset))
+			var radius := taper * (1.0 + BULGE_AMOUNT * bulge * bulge)
+			var stripe := 0.5 + 0.5 * sin(s * STRIPE_FREQ + k * 1.7)
+			var col := Color.WHITE.darkened(0.15 + 0.3 * stripe * (1.0 - bulge * 0.5))
+			var v := (k * (SEGMENTS + 1) + i) * RING_SIDES
 			for j in RING_SIDES:
-				var dir = n * ring_cos[j] + b * ring_sin[j]
+				var dir := n * ring_cos[j] + b * ring_sin[j]
 				verts[v + j] = center + dir * radius
 				normals[v + j] = dir
 				colors[v + j] = col
@@ -245,7 +243,7 @@ func _build_mesh(right):
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 
 
-func _crack(direction):
+func _crack():
 	has_cracked = true
 
 	var fx = CrackScene.instantiate()
@@ -254,13 +252,10 @@ func _crack(direction):
 	fx.position = target # set before adding so particles spawn in the right place
 	get_tree().current_scene.add_child(fx)
 
-	# Hit anything with a take_damage() method near the impact point
-	hit_query.transform = Transform3D(Basis(), target)
-	var hits = []
-	for result in get_world_3d().direct_space_state.intersect_shape(hit_query, 16):
-		var c = result.collider
-		if c and c.has_method("take_damage") and not hits.has(c):
-			c.take_damage(DAMAGE, target, direction)
-			hits.append(c)
+	# Damage every enemy near the impact point
+	hit_query.transform.origin = target
+	for result in get_world_3d().direct_space_state.intersect_shape(hit_query):
+		if result.collider.is_in_group("enemies"):
+			result.collider.take_damage(DAMAGE)
 
-	cracked.emit(target, hits)
+	cracked.emit()

@@ -176,3 +176,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23, 0, 5.0884542)
 
 [node name="Enemy3" parent="." unique_id=1628191245 instance=ExtResource("4_o8g73")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23, 0, 3.0339432)
+
+[node name="PathTimer" type="Timer" parent="." unique_id=1099990041]
+process_callback = 0
+wait_time = 0.15
+autostart = true
+
+[connection signal="timeout" from="PathTimer" to="." method="_on_path_timer_timeout"]

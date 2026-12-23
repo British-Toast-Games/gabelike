@@ -88,7 +88,7 @@ func _physics_process(delta):
 	
 	move_and_slide()
 
-func _on_whip_cracked(_position, _hits):
+func _on_whip_cracked():
 	shake = SHAKE_AMOUNT
 
 func _headbob(time) -> Vector3:
