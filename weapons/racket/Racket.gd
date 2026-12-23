@@ -14,7 +14,7 @@ extends Node3D
 signal hit
 
 const DAMAGE = 3
-const KNOCKBACK = 8.0 # speed enemies are thrown back at
+const KNOCKBACK = 9.0 # speed enemies are thrown back at
 
 @onready var animation = $AnimationPlayer
 @onready var hit_sphere = $HitSphere
