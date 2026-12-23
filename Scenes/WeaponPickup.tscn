@@ -1,0 +1,89 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scenes/WeaponPickup.gd" id="1_pickup"]
+[ext_resource type="PackedScene" path="res://Scenes/RacketModel.tscn" id="2_racket"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_pickup"]
+height = 2.0
+radius = 0.7
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_whip"]
+albedo_color = Color(1, 0.8, 0.15, 1)
+roughness = 0.35
+emission_enabled = true
+emission = Color(1, 0.8, 0.15, 1)
+emission_energy_multiplier = 0.35
+
+[sub_resource type="TorusMesh" id="TorusMesh_coil"]
+material = SubResource("StandardMaterial3D_whip")
+inner_radius = 0.16
+outer_radius = 0.23
+rings = 32
+ring_segments = 8
+
+[sub_resource type="Animation" id="Animation_hover"]
+resource_name = "hover"
+length = 4.0
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Models:rotation")
+tracks/0/interp = 1
+tracks/0/loop_wrap = false
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 4),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0, 6.2831855, 0)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Models:position")
+tracks/1/interp = 2
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 1, 2, 3),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0.7, 0), Vector3(0, 0.85, 0), Vector3(0, 0.7, 0), Vector3(0, 0.85, 0)]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_pickup"]
+_data = {
+&"hover": SubResource("Animation_hover")
+}
+
+[node name="WeaponPickup" type="Area3D"]
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+script = ExtResource("1_pickup")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("CylinderShape3D_pickup")
+
+[node name="Models" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+
+[node name="Racket" parent="Models" instance=ExtResource("2_racket")]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 0, -0.4, 0)
+
+[node name="Whips" type="Node3D" parent="Models"]
+visible = false
+
+[node name="CoilLeft" type="MeshInstance3D" parent="Models/Whips"]
+transform = Transform3D(1, 0, 0, 0, 0.9, 0.436, 0, -0.436, 0.9, -0.2, 0, 0)
+mesh = SubResource("TorusMesh_coil")
+
+[node name="CoilRight" type="MeshInstance3D" parent="Models/Whips"]
+transform = Transform3D(1, 0, 0, 0, 0.9, -0.436, 0, 0.436, 0.9, 0.2, 0, 0)
+mesh = SubResource("TorusMesh_coil")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+libraries/ = SubResource("AnimationLibrary_pickup")
+autoplay = &"hover"
+
+[connection signal="body_entered" from="." to="." method="_on_body_entered"]

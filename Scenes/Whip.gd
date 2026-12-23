@@ -1,261 +1,103 @@
 extends Node3D
-# One whip made of braided tendon-like strands. Lives in Whip.tscn, instanced
-# once per hand under the camera. Call strike() to wind up and lash out where
-# the player is looking, cracking against a surface if one is within reach, or
-# in mid-air if not. Colour and shine are set on the Mesh node's material.
+# One whip, used once per hand under the player's camera. This script does the
+# attack. Whip.gdshader only draws it, as a curve from the hand to the tip.
+#
+# Set in the inspector:
+#   reach            - Target Position on AimRay (Scene.tscn, under Whips)
+#   hit size         - the sphere on HitSphere (Whip.tscn)
+#   color, thickness - the material on Strands (Whip.tscn)
 
 signal cracked
 
-# Which hand this whip is in: -1 = left, 1 = right
-@export var side = 1
+@export var side = 1        # -1 = left hand, 1 = right hand
 
 # Attack vars
-const REACH = 6.0           # max distance from the eyes the tip can reach
-const SIDE_ANGLE = 5.0      # degrees each whip aims left/right of center
 const DAMAGE = 1
-const HIT_RADIUS = 0.8      # size of the hit sphere at the impact point
 
-# Timing vars (seconds)
-const WINDUP_TIME = 0.10    # whip rises over the shoulder
-const LASH_TIME = 0.13      # whip snaps forward to the target
-const LINGER_TIME = 0.10    # whip holds at full extension
-const RETRACT_TIME = 0.14   # whip reels back into the hand
-const LASH_END = WINDUP_TIME + LASH_TIME
-const LINGER_END = LASH_END + LINGER_TIME
-const TOTAL_TIME = LINGER_END + RETRACT_TIME
+# Timing vars (seconds). If these add up to more than twice ATTACK_INTERVAL in
+# Whips.gd, the swings come out uneven, so raise that too.
+const RAISE_TIME = 0.1      # whip rises over the shoulder
+const LASH_TIME = 0.13      # whip snaps forward, then cracks
+const HOLD_TIME = 0.1       # whip stays stretched out
+const REEL_TIME = 0.14      # whip pulls back into the hand
 
-# Swing shape vars
-const WINDUP_HEIGHT = 1.5   # how high the whip coils up before the lash
-const ARC_HEIGHT = 0.6      # how much the whip loops upward while lashing
-const LASH_SWAY = 0.25      # how much the whip loops outward while lashing
-const WAVE_LAG = 0.55       # 0 = whole whip moves at once, 1 = tip lags far behind
-const SAG_HEIGHT = 0.4      # how high the middle of the whip bows when extended
-const SAG_PER_METER = 0.15  # extra bow for every meter of distance
-const WOBBLE_AMP = 0.06     # shiver while held at full extension
-const WOBBLE_FREQ = 18.0
-const WOBBLE_SPEED = 70.0
-const RETRACT_LIFT = 0.5    # how much the whip lifts as it reels in
-
-# Look vars
-const SEGMENTS = 40         # smoothness along the length
-const STRANDS = 3           # number of braided tendon strands
-const RING_SIDES = 5        # roundness of each strand
-const TWIST = 16.0          # how tightly the strands braid together
-const BRAID_RADIUS = 0.02   # how far the strands sit from the center line
-const STRAND_RADIUS = 0.012 # thickness of each strand at the handle
-const TIP_TAPER = 0.7       # 0 = no taper, 1 = tip comes to a point
-const BULGE_AMOUNT = 0.45   # size of the knotty vein bulges
-const BULGE_FREQ = 55.0     # how many bulges along the length
-const STRIPE_FREQ = 120.0   # density of the tendon striations
+# Shape vars (x = outwards, y = up, z = backwards)
+const RAISED_BEND = Vector3(0.6, 0.75, -0.55)
+const RAISED_TIP = Vector3(0, 1.5, 0.5)
+const ARCH = 0.22           # how high the whip bows, per meter of distance (0 breaks it)
 
 const CrackScene = preload("res://Scenes/WhipCrack.tscn")
 
-var t_whip = -1.0           # time into the current swing, < 0 when idle
+var grow = 0.0              # 0 = all in the hand, 1 = full length
+var lash = 0.0              # 0 = raised, 1 = stretched out to the target
 var target = Vector3.ZERO
-var target_normal = Vector3.UP
-var hit_surface = false     # false = the tip cracks in mid-air
-var has_cracked = false     # also means the target is locked in
-var seed_offset = 0.0
 
-var points := PackedVector3Array()
-var verts := PackedVector3Array()
-var normals := PackedVector3Array()
-var colors := PackedColorArray()
-var arrays = []
-var ring_cos := PackedFloat32Array()
-var ring_sin := PackedFloat32Array()
-
-var exclude: Array[RID] = []
-var hit_query
-
-@onready var eye = get_parent() # the camera
-@onready var mesh_instance = $Mesh
-var mesh = ArrayMesh.new()      # rebuilt every frame, so made in code
+@onready var aim_ray = $"../AimRay"
+@onready var hit_sphere = $HitSphere
+@onready var material = $Strands.material_override
 
 
-func _ready():
-	mesh_instance.mesh = mesh
-
-	# Ignore the player in raycasts
-	var node = get_parent()
-	while node and not (node is CharacterBody3D):
-		node = node.get_parent()
-	if node:
-		exclude.append(node.get_rid())
-
-	var shape = SphereShape3D.new()
-	shape.radius = HIT_RADIUS
-	hit_query = PhysicsShapeQueryParameters3D.new()
-	hit_query.shape = shape
-
-	for j in RING_SIDES:
-		ring_cos.append(cos(j * TAU / RING_SIDES))
-		ring_sin.append(sin(j * TAU / RING_SIDES))
-
-	# Which vertices make up each triangle never changes, so build it once.
-	# Vertex layout: strand -> point along whip -> side of the ring.
-	var vert_count = STRANDS * (SEGMENTS + 1) * RING_SIDES
-	points.resize(SEGMENTS + 1)
-	verts.resize(vert_count)
-	normals.resize(vert_count)
-	colors.resize(vert_count)
-	var indices = PackedInt32Array()
-	for k in STRANDS:
-		for i in SEGMENTS:
-			var row = (k * (SEGMENTS + 1) + i) * RING_SIDES
-			for j in RING_SIDES:
-				var a = row + j
-				var b = row + (j + 1) % RING_SIDES
-				indices.append_array([a, a + RING_SIDES, b + RING_SIDES, a, b + RING_SIDES, b])
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = verts
-	arrays[Mesh.ARRAY_NORMAL] = normals
-	arrays[Mesh.ARRAY_COLOR] = colors
-	arrays[Mesh.ARRAY_INDEX] = indices
-
-
+# The whole attack, in order. Returns false if this whip is still busy.
 func strike():
-	if t_whip >= 0.0:
+	if visible:
 		return false
-	t_whip = 0.0
-	has_cracked = false
-	seed_offset = randf() * 100.0
-	mesh_instance.visible = true
+	show()
+	lash = 0.0
+
+	var tw = create_tween()
+	tw.tween_property(self, "grow", 1.0, RAISE_TIME)
+	tw.tween_property(self, "lash", 1.0, LASH_TIME)
+	tw.tween_callback(crack)
+	tw.tween_interval(HOLD_TIME)
+	tw.tween_property(self, "grow", 0.0, REEL_TIME)
+	tw.tween_callback(hide)
 	return true
 
 
-func _process(delta):
-	if t_whip < 0.0:
+func _process(_delta):
+	if not visible:
 		return
-	t_whip += delta
+	if lash < 1.0: # follow the crosshair until the crack
+		aim()
 
-	# The whip is a child of the camera, so its axes follow the player's view
-	var aim = -global_transform.basis.z
-	var up = global_transform.basis.y
-	var right = global_transform.basis.x
+	var mirror = Vector3(side, 1, 1) # flips x for the left hand
+	var end_tip = to_local(target)
+	var end_bend = end_tip * 0.5 + Vector3.UP * ARCH * end_tip.length()
 
-	if not has_cracked:
-		_find_target(aim.rotated(up, -side * deg_to_rad(SIDE_ANGLE)))
-		if t_whip >= LASH_END:
-			_crack()
+	# The bend snaps forward first and the tip follows late, like a real whip
+	var bend = (RAISED_BEND * mirror).lerp(end_bend, ease(lash, 0.3))
+	var tip = (RAISED_TIP * mirror).lerp(end_tip, smoothstep(0.4, 0.9, lash))
 
-	if t_whip >= TOTAL_TIME:
-		t_whip = -1.0
-		mesh.clear_surfaces()
-		mesh_instance.visible = false
-		return
-
-	_compute_points(global_position, aim, up, right)
-	_build_mesh(right)
+	material.set_shader_parameter("bend", bend)
+	material.set_shader_parameter("tip", tip)
+	material.set_shader_parameter("grow", grow)
 
 
-# Aim along the player's view. Crack on the first surface within reach,
-# otherwise crack in mid-air at full length.
-func _find_target(dir):
-	var from = eye.global_position
-	var query = PhysicsRayQueryParameters3D.create(from, from + dir * REACH)
-	query.exclude = exclude
-	var hit = get_world_3d().direct_space_state.intersect_ray(query)
-	hit_surface = not hit.is_empty()
-	target = hit.position if hit_surface else from + dir * REACH
-	target_normal = hit.normal if hit_surface else dir
-
-
-func _bezier(a, b, c, s):
-	var u = 1.0 - s
-	return a * (u * u) + b * (2.0 * u * s) + c * (s * s)
-
-
-func _compute_points(hand, aim, up, right):
-	var mid = hand.lerp(target, 0.45) + up * (SAG_HEIGHT + SAG_PER_METER * hand.distance_to(target))
-
-	if t_whip < WINDUP_TIME:
-		# Unfurl out of the hand into the raised pose
-		var w = ease(t_whip / WINDUP_TIME, 0.5)
-		for i in SEGMENTS + 1:
-			points[i] = hand + (_coiled(hand, aim, up, right, float(i) / SEGMENTS) - hand) * w
-	elif t_whip < LASH_END:
-		# Wave travels from handle to tip: the base snaps forward first
-		var lash = (t_whip - WINDUP_TIME) / LASH_TIME
-		for i in SEGMENTS + 1:
-			var s = float(i) / SEGMENTS
-			var u = smoothstep(0.0, 1.0, clamp((lash - s * WAVE_LAG) / (1.0 - WAVE_LAG), 0.0, 1.0))
-			var arc = sin(u * PI) * s
-			points[i] = _coiled(hand, aim, up, right, s).lerp(_bezier(hand, mid, target, s), u) \
-				+ up * arc * ARC_HEIGHT \
-				+ right * side * arc * LASH_SWAY
-	elif t_whip < LINGER_END:
-		# Hold the strike for a beat with a fading shiver
-		var fade = 1.0 - (t_whip - LASH_END) / LINGER_TIME
-		for i in SEGMENTS + 1:
-			var s = float(i) / SEGMENTS
-			var wob = sin(s * WOBBLE_FREQ - t_whip * WOBBLE_SPEED + seed_offset) * WOBBLE_AMP * s * fade
-			points[i] = _bezier(hand, mid, target, s) + up * abs(wob) + right * wob * 0.5
+# Target whatever is under the crosshair, or mid-air if nothing is in reach
+func aim():
+	aim_ray.force_raycast_update()
+	if aim_ray.is_colliding():
+		target = aim_ray.get_collision_point()
 	else:
-		# Reel back into the hand along the curve
-		var r = ease((t_whip - LINGER_END) / RETRACT_TIME, 2.0)
-		for i in SEGMENTS + 1:
-			var s = float(i) / SEGMENTS * (1.0 - r)
-			points[i] = _bezier(hand, mid, target, s) + up * sin(s * PI) * r * RETRACT_LIFT
+		target = aim_ray.to_global(aim_ray.target_position)
 
 
-# Raised pose: up and over the shoulder, curling outward
-func _coiled(hand, aim, up, right, s):
-	return hand \
-		+ up * (s * WINDUP_HEIGHT) \
-		+ aim * (sin(s * PI) * 0.4 - s * 0.5) \
-		+ right * side * (sin(s * PI) * 0.3)
+func crack():
+	if not is_visible_in_tree(): # weapons were swapped mid-swing
+		return
+	aim() # the crack can come a frame after the last aim, so update it
 
+	var effect = CrackScene.instantiate()
+	effect.position = target
+	effect.on_surface = aim_ray.is_colliding()
+	if effect.on_surface:
+		effect.normal = aim_ray.get_collision_normal()
+	else:
+		effect.normal = -global_basis.z
+	get_tree().current_scene.add_child(effect)
 
-func _build_mesh(right: Vector3):
-	# Each ring's orientation is carried over from the previous point so the
-	# braid doesn't flip. Start from the camera's right so it stays steady.
-	var n := right
-	for i in SEGMENTS + 1:
-		var s := float(i) / SEGMENTS
-		var tangent := (points[mini(i + 1, SEGMENTS)] - points[maxi(i - 1, 0)]).normalized()
-		var carried := n - tangent * n.dot(tangent)
-		if carried.length_squared() > 1e-8:
-			n = carried.normalized()
-		var b := tangent.cross(n)
-		var braid := BRAID_RADIUS * (1.0 - 0.6 * s)
-		var taper := STRAND_RADIUS * (1.0 - TIP_TAPER * s)
-
-		for k in STRANDS:
-			var phi := k * TAU / STRANDS + s * TWIST
-			var center := points[i] + (n * cos(phi) + b * sin(phi)) * braid
-			# Knotty vein-like bulges and striated tendon shading
-			var bulge := maxf(0.0, sin(s * BULGE_FREQ + k * 2.1 + seed_offset))
-			var radius := taper * (1.0 + BULGE_AMOUNT * bulge * bulge)
-			var stripe := 0.5 + 0.5 * sin(s * STRIPE_FREQ + k * 1.7)
-			var col := Color.WHITE.darkened(0.15 + 0.3 * stripe * (1.0 - bulge * 0.5))
-			var v := (k * (SEGMENTS + 1) + i) * RING_SIDES
-			for j in RING_SIDES:
-				var dir := n * ring_cos[j] + b * ring_sin[j]
-				verts[v + j] = center + dir * radius
-				normals[v + j] = dir
-				colors[v + j] = col
-
-	arrays[Mesh.ARRAY_VERTEX] = verts
-	arrays[Mesh.ARRAY_NORMAL] = normals
-	arrays[Mesh.ARRAY_COLOR] = colors
-	mesh.clear_surfaces()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-
-
-func _crack():
-	has_cracked = true
-
-	var fx = CrackScene.instantiate()
-	fx.normal = target_normal
-	fx.on_surface = hit_surface
-	fx.position = target # set before adding so particles spawn in the right place
-	get_tree().current_scene.add_child(fx)
-
-	# Damage every enemy near the impact point
-	hit_query.transform.origin = target
-	for result in get_world_3d().direct_space_state.intersect_shape(hit_query):
-		if result.collider.is_in_group("enemies"):
-			result.collider.take_damage(DAMAGE)
+	# Damage every enemy near the impact
+	hit_sphere.global_position = target
+	hit_sphere.hurt_enemies(DAMAGE)
 
 	cracked.emit()

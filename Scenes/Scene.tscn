@@ -4,6 +4,9 @@
 [ext_resource type="Script" uid="uid://c00ai7bmdw7lt" path="res://Scenes/Player.gd" id="1_jp0d8"]
 [ext_resource type="PackedScene" path="res://Scenes/Whip.tscn" id="2_whip"]
 [ext_resource type="PackedScene" uid="uid://b076bai2axag2" path="res://enemy.tscn" id="4_o8g73"]
+[ext_resource type="Script" path="res://Scenes/Whips.gd" id="5_whips"]
+[ext_resource type="PackedScene" path="res://Scenes/Racket.tscn" id="6_racket"]
+[ext_resource type="PackedScene" path="res://Scenes/WeaponPickup.tscn" id="7_pickup"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_s3lxa"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -68,6 +71,7 @@ shadow_enabled = true
 environment = SubResource("Environment_o8g73")
 
 [node name="Player" type="CharacterBody3D" parent="." unique_id=1608132335]
+collision_layer = 3
 script = ExtResource("1_jp0d8")
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Player" unique_id=1733473795]
@@ -83,12 +87,22 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6842041, 0)
 
 [node name="Camera3D" type="Camera3D" parent="Player/Head" unique_id=411447978]
 
-[node name="WhipLeft" parent="Player/Head/Camera3D" unique_id=1099990031 instance=ExtResource("2_whip")]
+[node name="Whips" type="Node3D" parent="Player/Head/Camera3D" unique_id=1099990034]
+script = ExtResource("5_whips")
+
+[node name="AimRay" type="RayCast3D" parent="Player/Head/Camera3D/Whips" unique_id=1099990033]
+enabled = false
+target_position = Vector3(0, 0, -6)
+
+[node name="WhipLeft" parent="Player/Head/Camera3D/Whips" unique_id=1099990031 instance=ExtResource("2_whip")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, -0.35, -0.35)
 side = -1
 
-[node name="WhipRight" parent="Player/Head/Camera3D" unique_id=1099990032 instance=ExtResource("2_whip")]
+[node name="WhipRight" parent="Player/Head/Camera3D/Whips" unique_id=1099990032 instance=ExtResource("2_whip")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, -0.35, -0.35)
+
+[node name="Racket" parent="Player/Head/Camera3D" unique_id=1099990035 instance=ExtResource("6_racket")]
+visible = false
 
 [node name="NavigationRegion3D" type="NavigationRegion3D" parent="." unique_id=38294261]
 navigation_mesh = SubResource("NavigationMesh_s3lxa")
@@ -177,9 +191,45 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23, 0, 5.0884542)
 [node name="Enemy3" parent="." unique_id=1628191245 instance=ExtResource("4_o8g73")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23, 0, 3.0339432)
 
+[node name="WeaponPickup" parent="." unique_id=1099990061 instance=ExtResource("7_pickup")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -7)
+
 [node name="PathTimer" type="Timer" parent="." unique_id=1099990041]
 process_callback = 0
 wait_time = 0.15
 autostart = true
 
+[node name="Crosshair" type="CanvasLayer" parent="." unique_id=1099990051]
+
+[node name="Horizontal" type="ColorRect" parent="Crosshair" unique_id=1099990052]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -8.0
+offset_top = -1.0
+offset_right = 8.0
+offset_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Vertical" type="ColorRect" parent="Crosshair" unique_id=1099990053]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -1.0
+offset_top = -8.0
+offset_right = 1.0
+offset_bottom = 8.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[connection signal="cracked" from="Player/Head/Camera3D/Whips/WhipLeft" to="Player" method="_on_weapon_hit"]
+[connection signal="cracked" from="Player/Head/Camera3D/Whips/WhipRight" to="Player" method="_on_weapon_hit"]
+[connection signal="hit" from="Player/Head/Camera3D/Racket" to="Player" method="_on_weapon_hit"]
 [connection signal="timeout" from="PathTimer" to="." method="_on_path_timer_timeout"]

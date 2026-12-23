@@ -17,24 +17,18 @@ const FOV_CHANGE = 1.5
 
 var gravity = 9.8
 
-# Attack vars
-const ATTACK_INTERVAL = 0.24 # seconds between swings while holding attack
-var attack_timer = 0.0
-var next_whip = 0            # 0 = left, 1 = right
-
 # Camera shake vars
-const SHAKE_AMOUNT = 0.05    # how far the camera jolts when a whip cracks
+const SHAKE_AMOUNT = 0.05    # how far the camera jolts when a whip cracks or the racket hits
 const SHAKE_TIME = 0.12      # how long the shake lasts
 var shake = 0.0
 
 @onready var head = $Head
 @onready var camera = $Head/Camera3D
-@onready var whips = [$Head/Camera3D/WhipLeft, $Head/Camera3D/WhipRight]
+@onready var weapon = $Head/Camera3D/Whips
 
 func _ready():
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
-	for whip in whips:
-		whip.cracked.connect(_on_whip_cracked)
+	$Head/Camera3D/Whips/AimRay.add_exception(self)
 
 func _unhandled_input(event):
 	if event is InputEventMouseMotion:
@@ -49,11 +43,8 @@ func _physics_process(delta):
 	if Input.is_action_just_pressed("jump") and is_on_floor():
 		velocity.y = JUMP_VELOCITY
 	
-	# Hold attack to auto-swing, alternating hands
-	attack_timer -= delta
-	if Input.is_action_pressed("attack") and attack_timer <= 0.0 and whips[next_whip].strike():
-		next_whip = 1 - next_whip
-		attack_timer = ATTACK_INTERVAL
+	if Input.is_action_pressed("attack"):
+		weapon.attack()
 	
 	if Input.is_action_pressed("sprint"):
 		speed = SPRINT_SPEED
@@ -88,7 +79,15 @@ func _physics_process(delta):
 	
 	move_and_slide()
 
-func _on_whip_cracked():
+# Switches to another weapon under the camera. Returns the name of the old one.
+func equip(weapon_name):
+	var old_name = str(weapon.name) # get_node() needs a String, and name isn't one
+	weapon.hide()
+	weapon = camera.get_node(weapon_name)
+	weapon.show()
+	return old_name
+
+func _on_weapon_hit():
 	shake = SHAKE_AMOUNT
 
 func _headbob(time) -> Vector3:
