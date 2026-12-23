@@ -10,7 +10,7 @@ signal cracked(position, hits)
 @export var side = 1
 
 # Attack vars
-const REACH = 4.0           # max distance from the eyes the tip can reach
+const REACH = 6.0           # max distance from the eyes the tip can reach
 const SIDE_ANGLE = 6.0      # degrees each whip aims left/right of center
 const DAMAGE = 10.0
 const HIT_RADIUS = 0.8      # size of the hit sphere at the impact point
