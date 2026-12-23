@@ -1,12 +1,12 @@
 [gd_scene format=3 uid="uid://cp881kjcjxr7y"]
 
-[ext_resource type="Script" uid="uid://6u4sgagrl27t" path="res://Scenes/world.gd" id="1_1o454"]
-[ext_resource type="Script" uid="uid://c00ai7bmdw7lt" path="res://Scenes/Player.gd" id="1_jp0d8"]
-[ext_resource type="PackedScene" path="res://Scenes/Whip.tscn" id="2_whip"]
-[ext_resource type="PackedScene" uid="uid://b076bai2axag2" path="res://enemy.tscn" id="4_o8g73"]
-[ext_resource type="Script" path="res://Scenes/Whips.gd" id="5_whips"]
-[ext_resource type="PackedScene" path="res://Scenes/Racket.tscn" id="6_racket"]
-[ext_resource type="PackedScene" path="res://Scenes/WeaponPickup.tscn" id="7_pickup"]
+[ext_resource type="Script" uid="uid://6u4sgagrl27t" path="res://world/world.gd" id="1_1o454"]
+[ext_resource type="Script" uid="uid://c00ai7bmdw7lt" path="res://player/Player.gd" id="1_jp0d8"]
+[ext_resource type="PackedScene" path="res://weapons/whip/Whip.tscn" id="2_whip"]
+[ext_resource type="PackedScene" uid="uid://b076bai2axag2" path="res://enemies/enemy.tscn" id="4_o8g73"]
+[ext_resource type="Script" path="res://weapons/whip/Whips.gd" id="5_whips"]
+[ext_resource type="PackedScene" path="res://weapons/racket/Racket.tscn" id="6_racket"]
+[ext_resource type="PackedScene" path="res://weapons/WeaponPickup.tscn" id="7_pickup"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_s3lxa"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)

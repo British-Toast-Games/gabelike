@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://Scenes/WeaponPickup.gd" id="1_pickup"]
-[ext_resource type="PackedScene" path="res://Scenes/RacketModel.tscn" id="2_racket"]
+[ext_resource type="Script" path="res://weapons/WeaponPickup.gd" id="1_pickup"]
+[ext_resource type="PackedScene" path="res://weapons/racket/RacketModel.tscn" id="2_racket"]
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_pickup"]
 height = 2.0

@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://b076bai2axag2"]
 
-[ext_resource type="Script" uid="uid://duoq44wfqh1xr" path="res://enemy.gd" id="1_7k104"]
+[ext_resource type="Script" uid="uid://duoq44wfqh1xr" path="res://enemies/enemy.gd" id="1_7k104"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7xaro"]
 albedo_color = Color(0.88864213, 0, 0.004441602, 1)

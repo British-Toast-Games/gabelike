@@ -1,8 +1,0 @@
-[gd_scene format=3 uid="uid://cg6ineeyghdoc"]
-
-[node name="World" type="Node3D" unique_id=1334810157]
-
-[node name="Camera3D" type="Camera3D" parent="." unique_id=2069389163]
-
-[node name="CSGBox3D" type="CSGBox3D" parent="." unique_id=844361934]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -4.4359937)

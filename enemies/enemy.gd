@@ -2,7 +2,7 @@ extends CharacterBody3D
 
 @onready var nav_agent = $NavigationAgent3D
 
-const DeathEffect = preload("res://enemy_death.tscn")
+const DeathEffect = preload("res://enemies/enemy_death.tscn")
 
 var SPEED = 3.0
 var health = 3

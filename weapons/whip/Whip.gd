@@ -26,7 +26,7 @@ const RAISED_BEND = Vector3(0.6, 0.75, -0.55)
 const RAISED_TIP = Vector3(0, 1.5, 0.5)
 const ARCH = 0.22           # how high the whip bows, per meter of distance (0 breaks it)
 
-const CrackScene = preload("res://Scenes/WhipCrack.tscn")
+const CrackScene = preload("res://weapons/whip/WhipCrack.tscn")
 
 var grow = 0.0              # 0 = all in the hand, 1 = full length
 var lash = 0.0              # 0 = raised, 1 = stretched out to the target

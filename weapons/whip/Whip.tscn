@@ -1,8 +1,8 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" uid="uid://2hbql7scv1jd" path="res://Scenes/Whip.gd" id="1_whip"]
-[ext_resource type="Shader" path="res://Scenes/Whip.gdshader" id="2_shader"]
-[ext_resource type="Script" path="res://Scenes/HitSphere.gd" id="3_hit"]
+[ext_resource type="Script" uid="uid://2hbql7scv1jd" path="res://weapons/whip/Whip.gd" id="1_whip"]
+[ext_resource type="Shader" path="res://weapons/whip/Whip.gdshader" id="2_shader"]
+[ext_resource type="Script" path="res://weapons/HitSphere.gd" id="3_hit"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_whip"]
 resource_local_to_scene = true

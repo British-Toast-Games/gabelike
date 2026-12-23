@@ -1,9 +1,9 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" uid="uid://bqdo3h2fyd6rn" path="res://Scenes/Racket.gd" id="1_racket"]
-[ext_resource type="PackedScene" path="res://Scenes/RacketModel.tscn" id="2_model"]
-[ext_resource type="Script" uid="uid://bauapv2lln1ri" path="res://Scenes/HitSphere.gd" id="3_hit"]
-[ext_resource type="Shader" path="res://Scenes/Swoosh.gdshader" id="4_swoosh"]
+[ext_resource type="Script" uid="uid://bqdo3h2fyd6rn" path="res://weapons/racket/Racket.gd" id="1_racket"]
+[ext_resource type="PackedScene" path="res://weapons/racket/RacketModel.tscn" id="2_model"]
+[ext_resource type="Script" uid="uid://bauapv2lln1ri" path="res://weapons/HitSphere.gd" id="3_hit"]
+[ext_resource type="Shader" path="res://weapons/racket/Swoosh.gdshader" id="4_swoosh"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_swoosh"]
 shader = ExtResource("4_swoosh")
