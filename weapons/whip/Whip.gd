@@ -13,6 +13,7 @@ signal cracked
 
 # Attack vars
 const DAMAGE = 1
+const KNOCKBACK = 3.0       # speed enemies are thrown back at
 
 # Timing vars (seconds). If these add up to more than twice ATTACK_INTERVAL in
 # Whips.gd, the swings come out uneven, so raise that too.
@@ -98,6 +99,6 @@ func crack():
 
 	# Damage every enemy near the impact
 	hit_sphere.global_position = target
-	hit_sphere.hurt_enemies(DAMAGE)
+	hit_sphere.hurt_enemies(DAMAGE, KNOCKBACK)
 
 	cracked.emit()

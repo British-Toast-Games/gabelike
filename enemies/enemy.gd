@@ -1,11 +1,12 @@
 extends CharacterBody3D
 
 @onready var nav_agent = $NavigationAgent3D
+@onready var animation = $AnimationPlayer
 
 const DeathEffect = preload("res://enemies/enemy_death.tscn")
 
 var SPEED = 3.0
-var health = 3
+var health = 5
 
 func _physics_process(delta):
 	var current_location = global_transform.origin
@@ -14,8 +15,12 @@ func _physics_process(delta):
 	
 	nav_agent.velocity = new_velocity
 
-func take_damage(amount):
+# knockback is the velocity the hit gives the enemy. move_toward() in velocity_computed
+# below slows it back to walking speed.
+func take_damage(amount, knockback):
 	health -= amount
+	velocity = knockback
+	animation.play("hit")
 	if health <= 0:
 		var effect = DeathEffect.instantiate()
 		effect.position = $MeshInstance3D.global_position
